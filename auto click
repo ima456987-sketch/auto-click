@@ -1,0 +1,69 @@
+-- 既存のGUIがあれば完全に削除してリセット（重複防止）
+local player = game.Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+local existingGui = playerGui:FindFirstChild("AutoClickerGUI")
+if existingGui then
+    existingGui:Destroy()
+end
+
+-- GUI本体の作成
+local screenGui = Instance.new("ScreenGui", playerGui)
+screenGui.Name = "AutoClickerGUI"
+screenGui.ResetOnSpawn = false -- リスポーンしても消えないように設定
+
+-- 背景フレーム（ドラッグ可能）
+local frame = Instance.new("Frame", screenGui)
+frame.Size = UDim2.new(0, 150, 0, 70)
+frame.Position = UDim2.new(0.5, -75, 0.2, 0)
+frame.BackgroundColor3 = Color3.fromRGB(255, 182, 193)
+frame.Active = true
+frame.Draggable = true
+frame.BorderSizePixel = 0
+frame.ClipsDescendants = true
+local corner = Instance.new("UICorner", frame)
+
+-- タイトルラベル
+local title = Instance.new("TextLabel", frame)
+title.Size = UDim2.new(1, 0, 0.4, 0)
+title.Text = "Auto Click"
+title.TextColor3 = Color3.new(1, 1, 1)
+title.BackgroundTransparency = 1
+title.Font = Enum.Font.SourceSansBold
+title.TextSize = 18
+
+-- 切り替えボタン
+local toggleBtn = Instance.new("TextButton", frame)
+toggleBtn.Size = UDim2.new(0.6, 0, 0.3, 0)
+toggleBtn.Position = UDim2.new(0.2, 0, 0.5, 0)
+toggleBtn.Text = "OFF"
+toggleBtn.TextColor3 = Color3.new(1, 1, 1)
+toggleBtn.BackgroundColor3 = Color3.fromRGB(255, 105, 180)
+local btnCorner = Instance.new("UICorner", toggleBtn)
+
+-- 処理ロジック
+local clicking = false
+local VirtualUser = game:GetService("VirtualUser")
+
+toggleBtn.MouseButton1Click:Connect(function()
+    clicking = not clicking
+    
+    if clicking then
+        toggleBtn.Text = "ON"
+        toggleBtn.BackgroundColor3 = Color3.fromRGB(50, 205, 50)
+        
+        -- 高速連打ループ
+        task.spawn(function()
+            while clicking do
+                -- 1回で複数回クリック処理を送ることで速度を上げる
+                for i = 1, 5 do
+                    VirtualUser:Button1Down(Vector2.new(0, 0))
+                    VirtualUser:Button1Up(Vector2.new(0, 0))
+                end
+                task.wait() -- 1フレーム待機（ゲーム負荷軽減のため）
+            end
+        end)
+    else
+        toggleBtn.Text = "OFF"
+        toggleBtn.BackgroundColor3 = Color3.fromRGB(255, 105, 180)
+    end
+end)
